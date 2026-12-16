@@ -1,6 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import FunLoader from './components/FunLoader';
 
+const API_BASE = (import.meta.env.VITE_API_URL || (typeof window !== 'undefined' && window.location.hostname !== 'localhost' ? 'https://ou-eats.onrender.com' : 'http://localhost:5000')).replace(/\/$/, '');
+
 const App = () => {
   const [restaurants, setRestaurants] = useState([]);
   const [selectedRest, setSelectedRest] = useState(null);
@@ -130,13 +132,26 @@ const App = () => {
     fetchActivity(customer);
   }, [customer]);
 
-  useEffect(() => {
-    setLoadingListings(true);
+  const refreshRestaurants = (showLoader = false) => {
+    if (showLoader) setLoadingListings(true);
     fetch(`${API_BASE}/api/restaurants`)
       .then(res => res.json())
-      .then(data => setRestaurants(data))
+      .then(data => { if (Array.isArray(data)) setRestaurants(data); })
       .catch(err => console.error("Could not reach server:", err))
-      .finally(() => setLoadingListings(false));
+      .finally(() => { if (showLoader) setLoadingListings(false); });
+  };
+
+  useEffect(() => {
+    refreshRestaurants(true);
+    const onFocusOrVisible = () => {
+      if (document.visibilityState === 'visible') refreshRestaurants(false);
+    };
+    window.addEventListener('focus', onFocusOrVisible);
+    document.addEventListener('visibilitychange', onFocusOrVisible);
+    return () => {
+      window.removeEventListener('focus', onFocusOrVisible);
+      document.removeEventListener('visibilitychange', onFocusOrVisible);
+    };
   }, []);
 
   const fetchActivity = async (activeCust = customer) => {
