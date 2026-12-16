@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import FunLoader from './components/FunLoader';
-
+const API_BASE = (import.meta.env.VITE_API_URL || (typeof window !== 'undefined' && window.location.hostname !== 'localhost' ? 'https://ou-eats.onrender.com' : 'http://localhost:5000')).replace(/\/$/, '');
 const App = () => {
   const [restaurants, setRestaurants] = useState([]);
   const [selectedRest, setSelectedRest] = useState(null);
