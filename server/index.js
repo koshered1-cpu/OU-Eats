@@ -5,6 +5,12 @@ require('dotenv').config();
 const app = express();
 const PORT = process.env.PORT || 5000;
 
+app.use((req, res, next) => {
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('X-Frame-Options', 'DENY');
+  res.setHeader('Referrer-Policy', 'no-referrer');
+  next();
+});
 app.use(cors());
 app.use(express.json());
 
@@ -424,7 +430,7 @@ app.post('/api/auth/request-code', async (req, res) => {
   res.json({
     success: true,
     channel: isEmail ? "email" : "phone",
-    demoCode: code,
+    ...(process.env.NODE_ENV !== 'production' || process.env.ALLOW_DEMO_CODE === 'true' ? { demoCode: code } : {}),
     message: `Verification code sent to ${identifier}`
   });
 });
@@ -737,7 +743,7 @@ app.get('/api/activity', (req, res) => {
   const normPhone = phone ? normalizeIdentifier(phone) : '';
 
   if (!normEmail && !normPhone) {
-    return res.json(activityLog);
+    return res.json({ tableReservations: [], roomReservations: [], orders: [], partnerInquiries: [] });
   }
 
   const matchesCustomer = (record) => {
